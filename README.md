@@ -1,0 +1,113 @@
+# LA BARBER — Sistema de gestión de turnos
+
+Página oficial de reservas de **LA BARBER**. El cliente escanea el QR, elige día y horario, carga sus datos y envía la solicitud al WhatsApp del negocio. El dueño gestiona todo desde un panel privado.
+
+- **Reservas (pública):** `index.html`
+- **Panel del dueño (privado):** `admin.html`
+
+## Cómo funciona
+
+| Parte | Tecnología | Costo |
+|---|---|---|
+| Página web | HTML, CSS y JavaScript sin dependencias de compilación, publicada en **GitHub Pages** | Gratis |
+| Base de datos y acceso del dueño | **Supabase** (PostgreSQL + autenticación) | Gratis (plan Free) |
+| Confirmación | Enlace `wa.me` con el mensaje armado | Gratis |
+
+Sin Supabase configurado, la página funciona en **modo demostración**: los turnos se guardan solo en el navegador. Es útil para ver el diseño. Para entrar al panel en ese modo, la contraseña es `demo`.
+
+---
+
+## Puesta en marcha (una sola vez, unos 15 minutos)
+
+### 1. Crear la base de datos en Supabase
+
+1. Crear una cuenta en <https://supabase.com> y un proyecto nuevo (región: São Paulo, la más cercana a Argentina).
+2. Abrir **SQL Editor** → **New query**, pegar todo el contenido de [`supabase/schema.sql`](supabase/schema.sql) y presionar **Run**.
+3. Crear el usuario del dueño: **Authentication → Users → Add user → Create new user**, con su email y una contraseña segura (marcar *Auto Confirm User*).
+4. Darle permiso de administrador: en **SQL Editor** ejecutar, con su email:
+   ```sql
+   insert into public.admins (user_id)
+     select id from auth.users where email = 'dueño@ejemplo.com'
+     on conflict do nothing;
+   ```
+5. Recomendado: **Authentication → Sign In / Providers → Email**, desactivar **Allow new users to sign up**, para que nadie más pueda crearse una cuenta.
+
+### 2. Conectar la página
+
+En **Project Settings → API**, copiar *Project URL* y la clave *anon public*, y pegarlas en [`js/config.js`](js/config.js):
+
+```js
+window.LA_BARBER_CONFIG = {
+  SUPABASE_URL: "https://xxxxxxxx.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOi...",
+};
+```
+
+La clave *anon* es pública por diseño. Los datos de los clientes quedan protegidos por las reglas de seguridad de la base (solo el administrador puede leer nombres y teléfonos).
+
+### 3. Publicar la página (dirección permanente)
+
+En GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, rama `main`, carpeta `/ (root)` → **Save**.
+
+En uno o dos minutos la página queda en:
+
+- Reservas: `https://damnx14.github.io/La-Barber96/`
+- Panel: `https://damnx14.github.io/La-Barber96/admin.html`
+
+Más adelante se puede usar un dominio propio (por ejemplo `labarber.com.ar`) desde la misma pantalla de Pages.
+
+### 4. Configurar desde el panel
+
+Entrar a `admin.html` con el email y la contraseña del dueño, y:
+
+1. **WhatsApp y QR:** cargar el número del negocio (ej. `5491123456789`) y tocar *Probar enlace*.
+2. **Horarios:** días, franjas, duración de cada turno y cuántos días hacia adelante se puede reservar.
+3. **WhatsApp y QR:** *Descargar QR* (cartel listo para imprimir) o *Imprimir cartel*.
+
+---
+
+## Funciones
+
+**Clientes**
+- Pantalla de inicio con el logo, bienvenida y botón **SACAR TURNO**.
+- Calendario visual: días sin atención, bloqueados o completos aparecen deshabilitados.
+- Horarios agrupados en mañana, tarde y noche; los ocupados aparecen tachados.
+- Datos: nombre y apellido, teléfono (se recuerdan para la próxima reserva).
+- Resumen tipo ticket y botón **CONFIRMAR TURNO POR WHATSAPP**, que reserva el horario y abre WhatsApp con el mensaje listo.
+
+**Dueño (panel privado)**
+- Turnos por día y próximos, con filtros por estado (pendiente, confirmado, cancelado).
+- Confirmar, cancelar o reactivar turnos, y avisar al cliente por WhatsApp con un mensaje armado.
+- Listado de clientes con historial, búsqueda, llamada y WhatsApp directos.
+- Horarios de atención por día, con varias franjas.
+- Bloqueo de días completos (feriados, vacaciones) y de horarios puntuales.
+- Número de WhatsApp del negocio y generador de QR.
+
+**Reglas que aplica la base de datos**
+- Un solo turno activo por fecha y horario: dos clientes no pueden reservar lo mismo, aunque lo intenten a la vez.
+- No se aceptan horarios pasados, fuera del horario de atención ni en días u horarios bloqueados.
+- Un turno cancelado libera el horario.
+- Máximo 3 turnos activos a futuro por teléfono (evita reservas falsas en masa).
+
+## Estructura
+
+```
+index.html            Página pública de reservas
+admin.html            Panel privado
+css/styles.css        Estilos e identidad visual
+css/admin.css         Estilos del panel
+js/config.js          Conexión con Supabase
+js/data.js            Acceso a datos (Supabase o modo demo) y utilidades
+js/app.js             Lógica de reservas
+js/admin.js           Lógica del panel
+supabase/schema.sql   Tablas, reglas y funciones de la base de datos
+assets/               Logo original e íconos
+vendor/               supabase-js 2.x y qrcode-generator (MIT), incluidos localmente
+```
+
+## Probar localmente
+
+```bash
+python3 -m http.server 8000
+# abrir http://localhost:8000
+```

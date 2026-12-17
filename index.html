@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LA BARBER · Reservá tu turno</title>
+  <meta name="description" content="Reservá tu turno en LA BARBER. Elegí el día y el horario, y confirmá por WhatsApp. Barbería desde 2015.">
+  <meta name="theme-color" content="#05060c">
+  <meta property="og:title" content="LA BARBER · Reservá tu turno">
+  <meta property="og:description" content="Elegí el día, el horario y confirmá tu turno por WhatsApp.">
+  <meta property="og:image" content="assets/og-image.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Oswald:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="demo-banner" class="demo-banner" hidden>Modo demostración · los turnos se guardan solo en este dispositivo</div>
+
+  <!-- ============ PANTALLA PRINCIPAL ============ -->
+  <main id="view-home" class="wrap home">
+    <div class="home-frame">
+      <picture>
+        <source srcset="assets/logo-la-barber.webp" type="image/webp">
+        <img class="logo" src="assets/logo-la-barber.png" alt="Logo de LA BARBER" width="594" height="660">
+      </picture>
+      <h1 class="brand-name">LA BARBER</h1>
+      <p class="brand-since">Barbería · Desde 2015</p>
+      <div class="ornament" aria-hidden="true">★</div>
+      <p class="welcome">Bienvenido a LA BARBER</p>
+      <p class="welcome-sub">Reservá tu próximo turno</p>
+      <a class="btn btn-primary btn-lg" href="#reservar" id="btn-start">Sacar turno</a>
+    </div>
+  </main>
+
+  <!-- ============ RESERVA ============ -->
+  <div id="view-booking" hidden>
+    <header class="topbar">
+      <div class="wrap">
+        <button class="link-btn" id="btn-back" type="button" aria-label="Volver">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          Volver
+        </button>
+        <a href="#" aria-label="Ir al inicio"><img class="topbar-logo" src="assets/logo-la-barber.webp" alt="LA BARBER" width="47" height="52"></a>
+        <span></span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <ol class="steps" aria-label="Pasos de la reserva">
+        <li data-step="1">1 · Día y hora</li>
+        <li data-step="2">2 · Tus datos</li>
+        <li data-step="3">3 · Confirmar</li>
+      </ol>
+
+      <!-- Paso 1: fecha y horario -->
+      <section id="step-1" class="screen" hidden>
+        <div class="screen-head">
+          <p class="eyebrow">Paso 1 de 3</p>
+          <h2 class="title">Elegí día y horario</h2>
+        </div>
+
+        <div id="config-error" class="alert" hidden></div>
+
+        <div class="card">
+          <h3 class="card-title">Fecha</h3>
+          <div class="cal-head">
+            <button class="cal-nav" id="cal-prev" type="button" aria-label="Mes anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="cal-month" id="cal-month" aria-live="polite"></div>
+            <button class="cal-nav" id="cal-next" type="button" aria-label="Mes siguiente">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-grid" id="cal-grid" role="grid"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i></i>Disponible</span>
+            <span><i class="l-sel"></i>Seleccionado</span>
+            <span><i class="l-off"></i>Sin turnos</span>
+          </div>
+        </div>
+
+        <div class="card" id="slots-card">
+          <h3 class="card-title" id="slots-title">Horarios</h3>
+          <div id="slots"><div class="empty"><strong>Elegí una fecha</strong>para ver los horarios disponibles.</div></div>
+        </div>
+
+        <div class="action-bar">
+          <p class="hint" id="hint-1">Seleccioná fecha y horario</p>
+          <button class="btn btn-primary btn-block btn-lg" id="to-step-2" type="button" disabled>Continuar</button>
+        </div>
+      </section>
+
+      <!-- Paso 2: datos -->
+      <section id="step-2" class="screen" hidden>
+        <div class="screen-head">
+          <p class="eyebrow">Paso 2 de 3</p>
+          <h2 class="title">Tus datos</h2>
+        </div>
+        <form class="card" id="form-data" novalidate>
+          <div class="field">
+            <label for="in-name">Nombre y apellido</label>
+            <input class="input" id="in-name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="Ej.: Juan Pérez" required>
+            <div class="field-error" id="err-name"></div>
+          </div>
+          <div class="field">
+            <label for="in-phone">Teléfono (WhatsApp)</label>
+            <input class="input" id="in-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 11 2345 6789" required>
+            <div class="field-help">Con código de área, sin el 0 ni el 15.</div>
+            <div class="field-error" id="err-phone"></div>
+          </div>
+          <button type="submit" hidden></button>
+        </form>
+        <div class="action-bar">
+          <p class="hint" id="hint-2"></p>
+          <button class="btn btn-primary btn-block btn-lg" id="to-step-3" type="button">Revisar reserva</button>
+        </div>
+      </section>
+
+      <!-- Paso 3: revisión y WhatsApp -->
+      <section id="step-3" class="screen" hidden>
+        <div class="screen-head">
+          <p class="eyebrow">Paso 3 de 3</p>
+          <h2 class="title">Revisá tu turno</h2>
+        </div>
+        <div id="submit-error" class="alert" hidden></div>
+        <div class="ticket">
+          <p class="ticket-brand">LA BARBER</p>
+          <p class="ticket-sub">★ Solicitud de turno ★</p>
+          <dl>
+            <div class="row"><dt>Nombre</dt><dd><span id="r-name"></span><button class="edit" type="button" data-goto="2">editar</button></dd></div>
+            <div class="row"><dt>Teléfono</dt><dd><span id="r-phone"></span><button class="edit" type="button" data-goto="2">editar</button></dd></div>
+            <div class="row"><dt>Fecha</dt><dd><span id="r-date"></span><button class="edit" type="button" data-goto="1">editar</button></dd></div>
+            <div class="row"><dt>Horario</dt><dd><span id="r-time"></span><button class="edit" type="button" data-goto="1">editar</button></dd></div>
+          </dl>
+        </div>
+        <p class="note">Al tocar el botón se abrirá WhatsApp con tu solicitud lista. Solo tenés que presionar <strong>enviar</strong>.</p>
+        <div class="action-bar">
+          <button class="btn btn-primary btn-block btn-lg btn-wa" id="btn-whatsapp" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.22-8.24 8.22zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43s.17-.25.25-.41c.08-.17.04-.31-.02-.43s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg>
+            <span>Confirmar turno por WhatsApp</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Listo -->
+      <section id="step-done" class="screen" hidden>
+        <div class="success">
+          <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <p class="eyebrow">Solicitud registrada</p>
+          <h2 class="title">¡Gracias, <span id="d-name"></span>!</h2>
+          <p>Tu solicitud para el <strong id="d-when" style="color:var(--cream)"></strong> quedó reservada.<br>Enviá el mensaje de WhatsApp para que te confirmemos el turno.</p>
+          <div class="stack">
+            <a class="btn btn-primary btn-block btn-lg" id="d-wa" href="#" rel="noopener">Abrir WhatsApp</a>
+            <a class="btn btn-ghost btn-block" href="#" id="d-home">Volver al inicio</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-foot">LA BARBER · Desde 2015</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

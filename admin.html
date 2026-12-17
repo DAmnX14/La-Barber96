@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LA BARBER · Panel de turnos</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#05060c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Oswald:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+  <div id="demo-banner" class="demo-banner" hidden>Modo demostración · contraseña: <strong>demo</strong> · los datos se guardan solo en este navegador</div>
+
+  <!-- ============ LOGIN ============ -->
+  <main id="view-login" class="wrap login" hidden>
+    <form class="card login-card" id="login-form">
+      <img class="login-logo" src="assets/logo-la-barber.webp" alt="LA BARBER" width="180" height="200">
+      <p class="eyebrow" style="text-align:center">Acceso privado</p>
+      <h1 class="title" style="text-align:center;font-size:1.6rem;margin:4px 0 22px">Panel de turnos</h1>
+      <div id="login-error" class="alert" hidden></div>
+      <div class="field">
+        <label for="login-email">Email</label>
+        <input class="input" id="login-email" type="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="login-pass">Contraseña</label>
+        <input class="input" id="login-pass" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="login-btn">Ingresar</button>
+      <a class="link-btn" href="./" style="margin:10px auto 0;display:flex;justify-content:center">Ir a la página de reservas</a>
+    </form>
+  </main>
+
+  <!-- ============ PANEL ============ -->
+  <div id="view-panel" hidden>
+    <header class="admin-top">
+      <div class="admin-wrap admin-top-inner">
+        <a href="./" target="_blank" rel="noopener" class="admin-brand" title="Ver página de reservas">
+          <img src="assets/logo-la-barber.webp" alt="" width="40" height="44">
+          <span><strong>LA BARBER</strong><small>Panel de turnos</small></span>
+        </a>
+        <button class="link-btn" id="logout" type="button">Salir</button>
+      </div>
+      <nav class="admin-wrap tabs" role="tablist">
+        <button role="tab" class="tab" data-tab="turnos">Turnos <span class="badge" id="badge-pend" hidden></span></button>
+        <button role="tab" class="tab" data-tab="clientes">Clientes</button>
+        <button role="tab" class="tab" data-tab="horarios">Horarios</button>
+        <button role="tab" class="tab" data-tab="bloqueos">Bloqueos</button>
+        <button role="tab" class="tab" data-tab="ajustes">WhatsApp y QR</button>
+      </nav>
+    </header>
+
+    <main class="admin-wrap admin-main">
+
+      <!-- TURNOS -->
+      <section class="tab-panel" data-panel="turnos" hidden>
+        <div class="stats" id="stats"></div>
+
+        <div class="seg" role="group" aria-label="Vista">
+          <button type="button" class="seg-btn" data-view="dia">Por día</button>
+          <button type="button" class="seg-btn" data-view="proximos">Próximos</button>
+        </div>
+
+        <div class="day-nav" id="day-nav">
+          <button class="cal-nav" id="day-prev" type="button" aria-label="Día anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="day-nav-center">
+            <div class="day-nav-label" id="day-label"></div>
+            <input type="date" class="input input-sm" id="day-input" aria-label="Elegir fecha">
+          </div>
+          <button class="cal-nav" id="day-next" type="button" aria-label="Día siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+
+        <div class="chips" id="status-filter">
+          <button type="button" class="chip" data-status="activos">Activos</button>
+          <button type="button" class="chip" data-status="pendiente">Pendientes</button>
+          <button type="button" class="chip" data-status="confirmado">Confirmados</button>
+          <button type="button" class="chip" data-status="cancelado">Cancelados</button>
+          <button type="button" class="chip" data-status="todos">Todos</button>
+        </div>
+
+        <div id="appt-list"></div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section class="tab-panel" data-panel="clientes" hidden>
+        <div class="panel-head">
+          <h2 class="title">Clientes</h2>
+          <input class="input input-sm" id="client-search" type="search" placeholder="Buscar por nombre o teléfono">
+        </div>
+        <div id="client-list"></div>
+      </section>
+
+      <!-- HORARIOS -->
+      <section class="tab-panel" data-panel="horarios" hidden>
+        <div class="panel-head">
+          <h2 class="title">Horarios de atención</h2>
+          <p class="muted">Podés cargar varias franjas por día (por ejemplo, mañana y tarde).</p>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Turnos</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="set-slot">Duración de cada turno</label>
+              <select class="input" id="set-slot">
+                <option value="15">15 minutos</option>
+                <option value="20">20 minutos</option>
+                <option value="30">30 minutos</option>
+                <option value="40">40 minutos</option>
+                <option value="45">45 minutos</option>
+                <option value="60">1 hora</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="set-days">Reservas con anticipación de hasta</label>
+              <select class="input" id="set-days">
+                <option value="7">1 semana</option>
+                <option value="14">2 semanas</option>
+                <option value="21">3 semanas</option>
+                <option value="30">30 días</option>
+                <option value="60">60 días</option>
+                <option value="90">90 días</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Días y franjas</h3>
+          <div id="hours-editor"></div>
+        </div>
+        <div class="sticky-save">
+          <button class="btn btn-primary btn-block" id="save-hours" type="button">Guardar horarios</button>
+        </div>
+      </section>
+
+      <!-- BLOQUEOS -->
+      <section class="tab-panel" data-panel="bloqueos" hidden>
+        <div class="panel-head">
+          <h2 class="title">Bloqueos</h2>
+          <p class="muted">Cerrá días completos (feriados, vacaciones) o horarios puntuales.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Bloquear un día completo</h3>
+          <form class="grid-2" id="block-date-form">
+            <div class="field">
+              <label for="bd-date">Fecha</label>
+              <input class="input" id="bd-date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="bd-reason">Motivo (opcional)</label>
+              <input class="input" id="bd-reason" type="text" maxlength="60" placeholder="Ej.: Feriado">
+            </div>
+            <button class="btn btn-ghost btn-block span-2" type="submit">Bloquear día</button>
+          </form>
+          <div id="blocked-dates" style="margin-top:16px"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Bloquear horarios</h3>
+          <div class="field">
+            <label for="bs-date">Fecha</label>
+            <input class="input" id="bs-date" type="date">
+          </div>
+          <p class="muted small">Tocá un horario libre para bloquearlo, o uno bloqueado para liberarlo.</p>
+          <div id="block-slots"></div>
+          <div class="legend">
+            <span><i></i>Libre</span>
+            <span><i class="l-block"></i>Bloqueado</span>
+            <span><i class="l-taken"></i>Con turno</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="tab-panel" data-panel="ajustes" hidden>
+        <div class="panel-head">
+          <h2 class="title">WhatsApp y código QR</h2>
+        </div>
+        <form class="card" id="wa-form">
+          <h3 class="card-title">WhatsApp del negocio</h3>
+          <div class="field">
+            <label for="set-wa">Número</label>
+            <input class="input" id="set-wa" type="tel" inputmode="numeric" placeholder="5491123456789" required>
+            <div class="field-help">Código de país + código de área + número, sin espacios, sin “+”, sin 0 ni 15.<br>Ejemplo Argentina: <strong>549</strong> 11 2345 6789 → 5491123456789</div>
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-primary btn-block" type="submit">Guardar número</button>
+            <a class="btn btn-ghost btn-block" id="wa-test" href="#" target="_blank" rel="noopener">Probar enlace</a>
+          </div>
+        </form>
+
+        <div class="card">
+          <h3 class="card-title">Código QR de reservas</h3>
+          <div class="field">
+            <label for="qr-url">Dirección pública</label>
+            <input class="input" id="qr-url" type="url">
+            <div class="field-help">Es la dirección de la página de reservas. Al escanear el QR, el cliente entra directo a reservar.</div>
+          </div>
+          <div class="qr-box" id="qr-box">
+            <div class="qr-poster" id="qr-poster">
+              <img src="assets/logo-la-barber.webp" alt="" class="qr-logo">
+              <div id="qr-code"></div>
+              <p class="qr-cta">Escaneá y reservá tu turno</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-primary btn-block" id="qr-download" type="button">Descargar QR</button>
+            <button class="btn btn-ghost btn-block" id="qr-print" type="button">Imprimir cartel</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
