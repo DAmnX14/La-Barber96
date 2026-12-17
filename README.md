@@ -62,6 +62,7 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 
 1. **WhatsApp y QR:** cargar el número del negocio (ej. `5491123456789`) y tocar *Probar enlace*.
 2. **Horarios:** días, franjas, duración de cada turno y cuántos días hacia adelante se puede reservar.
+   Viene cargado de **lunes a sábado de 09:00 a 14:00 y de 15:00 a 02:00** (turnos cada 30 minutos: el último de la mañana a las 13:30 y el último de la noche a la 01:30).
 3. **WhatsApp y QR:** *Descargar QR* (cartel listo para imprimir) o *Imprimir cartel*.
 
 ---
@@ -87,6 +88,7 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Un solo turno activo por fecha y horario: dos clientes no pueden reservar lo mismo, aunque lo intenten a la vez.
 - No se aceptan horarios pasados, fuera del horario de atención ni en días u horarios bloqueados.
 - Un turno cancelado libera el horario.
+- Horarios después de medianoche: la jornada va de 06:00 a 06:00. Un turno a las 00:30 elegido para el sábado es la madrugada del domingo, y así se lo indica al cliente y en el mensaje de WhatsApp.
 - Máximo 3 turnos activos a futuro por teléfono (evita reservas falsas en masa).
 
 ## Estructura

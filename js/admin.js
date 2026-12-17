@@ -49,7 +49,7 @@
   };
 
   function refreshToday() {
-    state.today = U.nowInTz(state.config && state.config.timezone).date;
+    state.today = U.businessNow(state.config && state.config.timezone).date;
   }
 
   /** Número para wa.me: si es argentino sin código de país, se lo agrega. */
@@ -62,7 +62,7 @@
   }
 
   function clientMessage(a) {
-    const when = `${U.fmtLong(a.date)} a las ${a.time} hs`;
+    const when = `${U.fmtLong(a.date)} a las ${U.timeLabel(a.date, a.time)}`;
     const first = a.name.split(" ")[0];
     if (a.status === "confirmado") return `Hola ${first}, tu turno en LA BARBER para el ${when} está CONFIRMADO. ¡Te esperamos!`;
     if (a.status === "cancelado") return `Hola ${first}, te escribimos de LA BARBER: lamentablemente no podemos tomar tu turno del ${when}. Si querés, reservá otro horario desde nuestra página.`;
@@ -222,7 +222,7 @@
     actions.push(`<a class="btn btn-sm btn-wa-sm" target="_blank" rel="noopener" href="${esc(U.waLink(waNumberForClient(a.phone), clientMessage(a)))}">Avisar por WhatsApp</a>`);
     return `
       <article class="appt ${a.status}">
-        <div class="appt-time">${a.time}<small>hs</small></div>
+        <div class="appt-time">${a.time}<small>${U.isAfterMidnight(a.time) ? "hs · madrug." : "hs"}</small></div>
         <div>
           <div class="appt-name">${esc(a.name)}<span class="status ${a.status}">${a.status}</span></div>
           <div class="appt-phone"><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a>${created ? ` · pedido ${esc(created)}` : ""}</div>
@@ -403,9 +403,12 @@
     const rem = e.target.closest("[data-remove]");
     if (add) {
       const wd = Number(add.dataset.add);
-      const last = state.hoursDraft.filter((h) => h.weekday === wd).sort((a, b) => b.close.localeCompare(a.close))[0];
-      const start = last ? last.close : "10:00";
-      const end = U.fromMinutes(Math.min(U.toMinutes(start) + 180, 23 * 60 + 55));
+      const last = state.hoursDraft.filter((h) => h.weekday === wd)
+        .sort((a, b) => U.rangeEnd(b.open, b.close) - U.rangeEnd(a.open, a.close))[0];
+      const lastEnd = last ? U.rangeEnd(last.open, last.close) : 10 * 60;
+      if (lastEnd >= 24 * 60 + U.DAY_START - 30) return toast("Ese día ya está cubierto hasta la madrugada.", true);
+      const start = U.fromMinutes(lastEnd);
+      const end = U.fromMinutes(Math.min(lastEnd + 180, 24 * 60 + U.DAY_START));
       state.hoursDraft.push({ weekday: wd, open: start, close: end });
       drawHours();
     } else if (rem) {
@@ -416,12 +419,16 @@
 
   $("#save-hours").addEventListener("click", async () => {
     const hours = state.hoursDraft.filter((h) => h.open && h.close);
-    const bad = hours.find((h) => h.close <= h.open);
-    if (bad) return toast(`Revisá el ${DAYS.find((d) => d.n === bad.weekday).name}: la hora de cierre debe ser posterior a la de apertura.`, true);
+    // Jornada de 06:00 a 06:00: una franja puede cerrar después de medianoche (ej. 15:00 a 02:00).
+    const dayName = (wd) => DAYS.find((d) => d.n === wd).name;
+    const badOpen = hours.find((h) => U.toMinutes(h.open) < U.DAY_START);
+    if (badOpen) return toast(`Revisá el ${dayName(badOpen.weekday)}: las franjas deben empezar desde las 06:00. Los horarios de madrugada se cargan como cierre de la franja de la noche (ej. 15:00 a 02:00).`, true);
+    const bad = hours.find((h) => h.close === h.open || (h.close < h.open && U.toMinutes(h.close) > U.DAY_START));
+    if (bad) return toast(`Revisá el ${dayName(bad.weekday)}: la hora de cierre debe ser posterior a la de apertura (se puede cerrar después de medianoche, hasta las 06:00).`, true);
     for (const d of DAYS) {
-      const r = hours.filter((h) => h.weekday === d.n).sort((a, b) => a.open.localeCompare(b.open));
+      const r = hours.filter((h) => h.weekday === d.n).sort((a, b) => U.toMinutes(a.open) - U.toMinutes(b.open));
       for (let i = 1; i < r.length; i++) {
-        if (r[i].open < r[i - 1].close) return toast(`Las franjas del ${d.name} se superponen.`, true);
+        if (U.toMinutes(r[i].open) < U.rangeEnd(r[i - 1].open, r[i - 1].close)) return toast(`Las franjas del ${d.name} se superponen.`, true);
       }
     }
     const btn = $("#save-hours");

@@ -47,7 +47,7 @@
 
   function refreshNow() {
     const tz = (state.config && state.config.timezone) || undefined;
-    const n = U.nowInTz(tz);
+    const n = U.businessNow(tz);
     state.today = n.date;
     state.nowMin = n.minutes;
     if (state.config) state.maxDate = U.addDays(state.today, Number(state.config.daysAhead) || 30);
@@ -59,7 +59,7 @@
     return U.slotsForDate(state.config, date).map((time) => {
       let reason = null;
       if (blockedDay) reason = "blocked";
-      else if (date === state.today && U.toMinutes(time) <= state.nowMin) reason = "past";
+      else if (date === state.today && U.jornadaMin(time) <= state.nowMin) reason = "past";
       else if (state.blocked.has(key(date, time))) reason = "blocked";
       else if (state.taken.has(key(date, time))) reason = "taken";
       return { time, available: !reason, reason };
@@ -161,6 +161,9 @@
     $("#cal-grid").innerHTML = html.join("");
   }
 
+  const nextDayName = (date) =>
+    U.parseDate(U.addDays(date, 1)).toLocaleDateString("es-AR", { weekday: "long" });
+
   function renderSlots() {
     const box = $("#slots");
     if (!state.date) {
@@ -175,9 +178,10 @@
       return;
     }
     const groups = [
-      { label: "Mañana", items: slots.filter((s) => U.toMinutes(s.time) < 13 * 60) },
-      { label: "Tarde", items: slots.filter((s) => U.toMinutes(s.time) >= 13 * 60 && U.toMinutes(s.time) < 19 * 60) },
-      { label: "Noche", items: slots.filter((s) => U.toMinutes(s.time) >= 19 * 60) },
+      { label: "Mañana", items: slots.filter((s) => U.jornadaMin(s.time) < 14 * 60) },
+      { label: "Tarde", items: slots.filter((s) => U.jornadaMin(s.time) >= 14 * 60 && U.jornadaMin(s.time) < 19 * 60) },
+      { label: "Noche", items: slots.filter((s) => U.jornadaMin(s.time) >= 19 * 60 && U.jornadaMin(s.time) < 24 * 60) },
+      { label: "Después de medianoche · madrugada del " + nextDayName(state.date), items: slots.filter((s) => U.jornadaMin(s.time) >= 24 * 60) },
     ].filter((g) => g.items.length);
 
     box.innerHTML = groups.map((g) => `
@@ -196,7 +200,7 @@
     const ok = Boolean(state.date && state.time);
     $("#to-step-2").disabled = !ok;
     $("#hint-1").innerHTML = ok
-      ? `<strong>${U.escapeHtml(U.fmtShort(state.date))} · ${state.time} hs</strong>`
+      ? `<strong>${U.escapeHtml(U.fmtShort(state.date))} · ${U.escapeHtml(U.timeLabel(state.date, state.time))}</strong>`
       : state.date ? "Ahora elegí un horario" : "Seleccioná fecha y horario";
   }
 
@@ -294,7 +298,7 @@
       `Nombre: ${state.name}`,
       `Teléfono: ${state.phone}`,
       `Fecha: ${U.fmtLong(state.date)}`,
-      `Horario: ${state.time} hs`,
+      `Horario: ${U.timeLabel(state.date, state.time)}`,
       "",
       "¡Espero la confirmación del turno!",
     ].join("\n");
@@ -304,7 +308,7 @@
     $("#r-name").textContent = state.name;
     $("#r-phone").textContent = state.phone;
     $("#r-date").textContent = U.fmtLong(state.date);
-    $("#r-time").textContent = `${state.time} hs`;
+    $("#r-time").textContent = U.timeLabel(state.date, state.time);
     $("#submit-error").hidden = true;
   }
 
@@ -344,7 +348,7 @@
     }
 
     $("#d-name").textContent = state.name.split(" ")[0];
-    $("#d-when").textContent = `${U.fmtLong(state.date)} a las ${state.time} hs`;
+    $("#d-when").textContent = `${U.fmtLong(state.date)} a las ${U.timeLabel(state.date, state.time)}`;
     $("#d-wa").href = url;
     go("done");
     const win = window.open(url, "_blank", "noopener");
@@ -417,7 +421,7 @@
     } else if (view === 2) {
       $("#in-name").value = state.name;
       $("#in-phone").value = state.phone;
-      $("#hint-2").innerHTML = `<strong>${U.escapeHtml(U.fmtShort(state.date))} · ${state.time} hs</strong>`;
+      $("#hint-2").innerHTML = `<strong>${U.escapeHtml(U.fmtShort(state.date))} · ${U.escapeHtml(U.timeLabel(state.date, state.time))}</strong>`;
       if (!state.name) setTimeout(() => $("#in-name").focus(), 250);
     } else if (view === 3) {
       renderSummary();

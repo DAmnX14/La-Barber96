@@ -21,14 +21,24 @@ create table if not exists public.settings (
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
--- Horarios de atención. Puede haber varias franjas por día (ej. 10-13 y 16-20).
+-- Horarios de atención. Puede haber varias franjas por día (ej. 09-14 y 15-02).
 -- weekday: 0 = domingo, 1 = lunes, ... 6 = sábado
+--
+-- La jornada va de 06:00 a 06:00 del día siguiente. Una franja puede cerrar
+-- después de medianoche (ej. 15:00 a 02:00): los turnos de 00:00 a 01:30
+-- se guardan con la fecha del día de la jornada (la noche del sábado = sábado).
 create table if not exists public.working_hours (
   id          bigint generated always as identity primary key,
   weekday     smallint not null check (weekday between 0 and 6),
   open_time   time     not null,
-  close_time  time     not null,
-  check (close_time > open_time)
+  close_time  time     not null
+);
+alter table public.working_hours drop constraint if exists working_hours_check;
+alter table public.working_hours drop constraint if exists working_hours_rango;
+alter table public.working_hours add constraint working_hours_rango check (
+  open_time >= '06:00'
+  and close_time <> open_time
+  and (close_time > open_time or close_time <= '06:00')
 );
 
 -- Fechas completas bloqueadas (feriados, vacaciones, etc.)
@@ -72,11 +82,12 @@ create table if not exists public.admins (
 );
 
 -- Horario por defecto (solo si la tabla está vacía):
--- martes a sábado de 10:00 a 13:00 y de 16:00 a 20:30
+-- lunes a sábado de 09:00 a 14:00 (último turno 13:30)
+-- y de 15:00 a 02:00 (último turno 01:30, madrugada del día siguiente)
 insert into public.working_hours (weekday, open_time, close_time)
 select d, t.o, t.c
-from generate_series(2, 6) as d,
-     (values ('10:00'::time, '13:00'::time), ('16:00'::time, '20:30'::time)) as t(o, c)
+from generate_series(1, 6) as d,
+     (values ('09:00'::time, '14:00'::time), ('15:00'::time, '02:00'::time)) as t(o, c)
 where not exists (select 1 from public.working_hours);
 
 -- ---------------------------------------------------------------------
@@ -133,7 +144,8 @@ declare
   v_name   text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
   v_phone  text := regexp_replace(coalesce(p_phone, ''), '[^0-9+]', '', 'g');
   v_digits text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
-  v_end    time;
+  v_start  int;   -- minutos dentro de la jornada (00:30 -> 1470)
+  v_when   timestamp;
   v_id     uuid;
 begin
   select * into s from public.settings where id = 1;
@@ -145,7 +157,13 @@ begin
   if length(v_digits) < 8 or length(v_digits) > 15 then
     raise exception 'TELEFONO_INVALIDO';
   end if;
-  if p_date is null or p_time is null or (p_date + p_time) <= v_now then
+  if p_date is null or p_time is null then
+    raise exception 'HORARIO_PASADO';
+  end if;
+  v_start := (extract(epoch from p_time)::int / 60)
+             + case when p_time < '06:00' then 1440 else 0 end;
+  v_when  := p_date + p_time + case when p_time < '06:00' then interval '1 day' else interval '0' end;
+  if v_when <= v_now then
     raise exception 'HORARIO_PASADO';
   end if;
   if p_date > v_now::date + s.days_ahead then
@@ -158,14 +176,16 @@ begin
     raise exception 'HORARIO_BLOQUEADO';
   end if;
 
-  v_end := p_time + make_interval(mins => s.slot_minutes);
   if not exists (
-    select 1 from public.working_hours w
+    select 1
+    from public.working_hours w,
+         lateral (select extract(epoch from w.open_time)::int / 60 as o,
+                         extract(epoch from w.close_time)::int / 60
+                           + case when w.close_time <= w.open_time then 1440 else 0 end as c) r
     where w.weekday = extract(dow from p_date)::int
-      and p_time >= w.open_time
-      and v_end  >  p_time              -- evita pasar la medianoche
-      and v_end  <= w.close_time
-      and (extract(epoch from (p_time - w.open_time))::int / 60) % s.slot_minutes = 0
+      and v_start >= r.o
+      and v_start + s.slot_minutes <= r.c
+      and (v_start - r.o) % s.slot_minutes = 0
   ) then
     raise exception 'FUERA_DE_HORARIO';
   end if;
@@ -173,7 +193,7 @@ begin
   -- Antispam: máximo 3 turnos activos a futuro por teléfono
   if (select count(*) from public.appointments a
       where a.phone = v_phone and a.status <> 'cancelado'
-        and a.date >= v_now::date) >= 3 then
+        and a.date >= (v_now - interval '6 hours')::date) >= 3 then
     raise exception 'DEMASIADOS_TURNOS';
   end if;
 
