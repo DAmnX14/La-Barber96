@@ -103,6 +103,17 @@
     return `${time} hs (madrugada del ${next})`;
   }
 
+  const money = (n) => "$" + Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+  /** Precio de una selección de servicios (aplica la promo si eligió todos). */
+  function priceFor(config, names) {
+    const list = (config.services || []).filter((sv) => names.includes(sv.name));
+    const regular = list.reduce((a, sv) => a + Number(sv.price), 0);
+    const all = (config.services || []).length;
+    const promo = config.promoPrice != null && all > 1 && list.length === all;
+    return { regular, total: promo ? Number(config.promoPrice) : regular, promo, names: list.map((sv) => sv.name) };
+  }
+
   const escapeHtml = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -119,6 +130,7 @@
     FECHA_BLOQUEADA: "Ese día no hay atención. Elegí otra fecha.",
     HORARIO_BLOQUEADO: "Ese horario no está disponible. Elegí otro.",
     FUERA_DE_HORARIO: "Ese horario está fuera del horario de atención.",
+    SERVICIO_INVALIDO: "Elegí al menos un servicio.",
     DEMASIADOS_TURNOS: "Ya tenés varios turnos solicitados. Escribinos por WhatsApp si necesitás otro.",
     HORARIO_OCUPADO: "¡Uy! Alguien acaba de reservar ese horario. Elegí otro, por favor.",
   };
@@ -148,10 +160,12 @@
     return {
       demo: false,
       async getConfig() {
-        const [settings, hours, blocked] = await Promise.all([
+        const [settings, hours, blocked, services] = await Promise.all([
           sb.from("settings").select("*").eq("id", 1).single().then(check),
           sb.from("working_hours").select("*").order("weekday").order("open_time").then(check),
           sb.from("blocked_dates").select("*").order("date").then(check),
+          sb.from("services").select("*").eq("active", true).order("position").order("id")
+            .then(({ data, error }) => (error ? [] : data)), // compatible con una base sin servicios
         ]);
         return {
           whatsapp: settings.whatsapp,
@@ -160,6 +174,8 @@
           timezone: settings.timezone || DEFAULT_TZ,
           hours: hours.map((h) => ({ weekday: h.weekday, open: toHHMM(h.open_time), close: toHHMM(h.close_time) })),
           blockedDates: blocked.map((b) => ({ date: b.date, reason: b.reason || "" })),
+          services: services.map((sv) => ({ name: sv.name, price: sv.price })),
+          promoPrice: settings.promo_price ?? null,
         };
       },
       async getBlockedSlots(from, to) {
@@ -170,8 +186,10 @@
         const rows = await sb.rpc("get_taken_slots", { p_from: from, p_to: to }).then(check);
         return (rows || []).map((r) => ({ date: r.date, time: toHHMM(r.time) }));
       },
-      async createAppointment({ date, time, name, phone }) {
-        return sb.rpc("create_appointment", { p_date: date, p_time: time, p_name: name, p_phone: phone }).then(check);
+      async createAppointment({ date, time, name, phone, services }) {
+        const args = { p_date: date, p_time: time, p_name: name, p_phone: phone };
+        if (services && services.length) args.p_services = services;
+        return sb.rpc("create_appointment", args).then(check);
       },
 
       /* ---- Administración ---- */
@@ -202,6 +220,15 @@
           .update({ whatsapp: onlyDigits(whatsapp), slot_minutes: slotMinutes, days_ahead: daysAhead })
           .eq("id", 1).then(check);
       },
+      async saveServices(services, promoPrice) {
+        await sb.from("settings").update({ promo_price: promoPrice }).eq("id", 1).then(check);
+        await sb.from("services").delete().gte("id", 0).then(check);
+        if (services.length) {
+          await sb.from("services")
+            .insert(services.map((sv, i) => ({ name: sv.name, price: sv.price, position: i + 1 })))
+            .then(check);
+        }
+      },
       async saveHours(hours) {
         await sb.from("working_hours").delete().gte("weekday", 0).then(check);
         if (hours.length) {
@@ -230,14 +257,15 @@
   /* ------------------------------------------------------------------ */
 
   function demoStore() {
-    const KEY = "labarber-demo-v2";
+    const KEY = "labarber-demo-v3";
     const seed = () => {
       const hours = [];
       for (let d = 1; d <= 6; d++) {
         hours.push({ weekday: d, open: "09:00", close: "14:00" }, { weekday: d, open: "15:00", close: "02:00" });
       }
       return {
-        settings: { whatsapp: "5491100000000", slotMinutes: 30, daysAhead: 30, timezone: DEFAULT_TZ },
+        settings: { whatsapp: "5491100000000", slotMinutes: 30, daysAhead: 30, timezone: DEFAULT_TZ, promoPrice: 17000 },
+        services: [{ name: "Corte", price: 14000 }, { name: "Barba", price: 5000 }, { name: "Perfilado de cejas", price: 4000 }],
         hours, blockedDates: [], blockedSlots: [], appointments: [],
       };
     };
@@ -253,7 +281,7 @@
       demo: true,
       async getConfig() {
         const db = load();
-        return delay({ ...db.settings, hours: db.hours, blockedDates: db.blockedDates });
+        return delay({ ...db.settings, hours: db.hours, blockedDates: db.blockedDates, services: db.services || [] });
       },
       async getBlockedSlots(from, to) {
         return delay(load().blockedSlots.filter((b) => b.date >= from && b.date <= to));
@@ -263,8 +291,11 @@
           .filter((a) => a.status !== "cancelado" && a.date >= from && a.date <= to)
           .map((a) => ({ date: a.date, time: a.time })));
       },
-      async createAppointment({ date, time, name, phone }) {
+      async createAppointment({ date, time, name, phone, services }) {
         const db = load();
+        const cfgAll = { ...db.settings, services: db.services || [] };
+        const pr = priceFor(cfgAll, services || []);
+        if (cfgAll.services.length && (!services || !services.length || pr.names.length !== new Set(services).size)) fail("SERVICIO_INVALIDO");
         const s = db.settings;
         const now = businessNow(s.timezone);
         name = String(name || "").trim().replace(/\s+/g, " ");
@@ -278,7 +309,7 @@
         if (!slotsForDate({ ...s, hours: db.hours }, date).includes(time)) fail("FUERA_DE_HORARIO");
         if (db.appointments.some((a) => a.date === date && a.time === time && a.status !== "cancelado")) fail("HORARIO_OCUPADO");
         const id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
-        db.appointments.push({ id, date, time, name, phone: String(phone).replace(/[^0-9+]/g, ""), status: "pendiente", created_at: new Date().toISOString() });
+        db.appointments.push({ id, date, time, name, phone: String(phone).replace(/[^0-9+]/g, ""), services: pr.names.join(" + ") || null, total: cfgAll.services.length ? pr.total : null, status: "pendiente", created_at: new Date().toISOString() });
         save(db);
         return delay(id);
       },
@@ -318,6 +349,9 @@
       async saveHours(hours) {
         const db = load(); db.hours = hours; save(db); return delay();
       },
+      async saveServices(services, promoPrice) {
+        const db = load(); db.services = services; db.settings.promoPrice = promoPrice; save(db); return delay();
+      },
       async addBlockedDate(date, reason) {
         const db = load();
         db.blockedDates = db.blockedDates.filter((b) => b.date !== date).concat({ date, reason: reason || "" })
@@ -344,7 +378,7 @@
     store: hasSupabase ? supabaseStore() : demoStore(),
     util: {
       pad, toHHMM, toMinutes, fromMinutes, nowInTz, businessNow, parseDate, toISODate, addDays,
-      DAY_START, jornadaMin, isAfterMidnight, rangeEnd, byJornada, timeLabel,
+      money, priceFor, DAY_START, jornadaMin, isAfterMidnight, rangeEnd, byJornada, timeLabel,
       fmtLong, fmtShort, slotsForDate, escapeHtml, onlyDigits, waLink, friendlyError,
     },
   };

@@ -34,6 +34,7 @@
       <p class="welcome">Bienvenido a LA BARBER</p>
       <p class="welcome-sub">Reservá tu próximo turno</p>
       <a class="btn btn-primary btn-lg" href="#reservar" id="btn-start">Sacar turno</a>
+      <div class="price-list" id="price-list" hidden></div>
     </div>
   </main>
 
@@ -53,7 +54,7 @@
     <main class="wrap">
       <ol class="steps" aria-label="Pasos de la reserva">
         <li data-step="1">1 · Día y hora</li>
-        <li data-step="2">2 · Tus datos</li>
+        <li data-step="2">2 · Servicio</li>
         <li data-step="3">3 · Confirmar</li>
       </ol>
 
@@ -100,7 +101,13 @@
       <section id="step-2" class="screen" hidden>
         <div class="screen-head">
           <p class="eyebrow">Paso 2 de 3</p>
-          <h2 class="title">Tus datos</h2>
+          <h2 class="title">Servicio y datos</h2>
+        </div>
+        <div class="card" id="services-card" hidden>
+          <h3 class="card-title">¿Qué te hacés?</h3>
+          <div class="services" id="services" role="group" aria-label="Servicios"></div>
+          <div class="services-total" id="services-total"></div>
+          <div class="field-error" id="err-services"></div>
         </div>
         <form class="card" id="form-data" novalidate>
           <div class="field">
@@ -137,6 +144,8 @@
             <div class="row"><dt>Teléfono</dt><dd><span id="r-phone"></span><button class="edit" type="button" data-goto="2">editar</button></dd></div>
             <div class="row"><dt>Fecha</dt><dd><span id="r-date"></span><button class="edit" type="button" data-goto="1">editar</button></dd></div>
             <div class="row"><dt>Horario</dt><dd><span id="r-time"></span><button class="edit" type="button" data-goto="1">editar</button></dd></div>
+            <div class="row" id="r-service-row"><dt>Servicio</dt><dd><span id="r-service"></span><button class="edit" type="button" data-goto="2">editar</button></dd></div>
+            <div class="row" id="r-total-row"><dt>Total</dt><dd><span id="r-total"></span></dd></div>
           </dl>
         </div>
         <p class="note">Al tocar el botón se abrirá WhatsApp con tu solicitud lista. Solo tenés que presionar <strong>enviar</strong>.</p>

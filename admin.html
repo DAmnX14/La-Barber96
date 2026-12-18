@@ -50,6 +50,7 @@
       <nav class="admin-wrap tabs" role="tablist">
         <button role="tab" class="tab" data-tab="turnos">Turnos <span class="badge" id="badge-pend" hidden></span></button>
         <button role="tab" class="tab" data-tab="clientes">Clientes</button>
+        <button role="tab" class="tab" data-tab="precios">Precios</button>
         <button role="tab" class="tab" data-tab="horarios">Horarios</button>
         <button role="tab" class="tab" data-tab="bloqueos">Bloqueos</button>
         <button role="tab" class="tab" data-tab="ajustes">WhatsApp y QR</button>
@@ -94,6 +95,31 @@
           <input class="input input-sm" id="client-search" type="search" placeholder="Buscar por nombre o teléfono">
         </div>
         <div id="client-list"></div>
+      </section>
+
+      <!-- PRECIOS -->
+      <section class="tab-panel" data-panel="precios" hidden>
+        <div class="panel-head">
+          <h2 class="title">Servicios y precios</h2>
+          <p class="muted">Los clientes eligen el servicio al sacar turno y ven el precio en la página.</p>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Servicios</h3>
+          <div id="services-editor"></div>
+          <button class="link-btn" type="button" id="add-service">+ Agregar servicio</button>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Promo</h3>
+          <label class="switch" style="margin-bottom:12px"><input type="checkbox" id="promo-on"><span class="track"></span><span>Precio especial al elegir todos los servicios juntos</span></label>
+          <div class="field" id="promo-field">
+            <label for="promo-price">Precio de la promo</label>
+            <input class="input" id="promo-price" type="number" inputmode="numeric" min="0" step="500">
+            <div class="field-help" id="promo-help"></div>
+          </div>
+        </div>
+        <div class="sticky-save">
+          <button class="btn btn-primary btn-block" id="save-services" type="button">Guardar precios</button>
+        </div>
       </section>
 
       <!-- HORARIOS -->

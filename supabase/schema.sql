@@ -76,6 +76,26 @@ create unique index if not exists appointments_unique_active_slot
 create index if not exists appointments_date_idx  on public.appointments (date);
 create index if not exists appointments_phone_idx on public.appointments (phone);
 
+-- Servicios y precios (en pesos, sin decimales)
+create table if not exists public.services (
+  id        bigint generated always as identity primary key,
+  name      text     not null check (length(name) between 2 and 60),
+  price     integer  not null check (price >= 0),
+  position  smallint not null default 0,
+  active    boolean  not null default true
+);
+insert into public.services (name, price, position)
+select * from (values ('Corte', 14000, 1), ('Barba', 5000, 2), ('Perfilado de cejas', 4000, 3)) as v(name, price, position)
+where not exists (select 1 from public.services);
+
+-- Promo: precio especial al elegir todos los servicios juntos (null = sin promo)
+alter table public.settings add column if not exists promo_price integer check (promo_price is null or promo_price >= 0);
+update public.settings set promo_price = 17000 where id = 1 and promo_price is null;
+
+-- Servicio elegido y precio en cada turno
+alter table public.appointments add column if not exists services text;
+alter table public.appointments add column if not exists total integer;
+
 -- Administradores (dueño del negocio). Solo estos usuarios ven el panel.
 create table if not exists public.admins (
   user_id  uuid primary key references auth.users (id) on delete cascade
@@ -132,8 +152,9 @@ as $$
 $$;
 
 -- Crea una solicitud de turno validando todas las reglas del negocio.
+drop function if exists public.create_appointment(date, time, text, text);
 create or replace function public.create_appointment(
-  p_date date, p_time time, p_name text, p_phone text
+  p_date date, p_time time, p_name text, p_phone text, p_services text[] default null
 )
 returns uuid
 language plpgsql volatile security definer set search_path = public
@@ -147,6 +168,10 @@ declare
   v_start  int;   -- minutos dentro de la jornada (00:30 -> 1470)
   v_when   timestamp;
   v_id     uuid;
+  v_names  text;
+  v_total  integer;
+  v_count  integer;
+  v_all    integer;
 begin
   select * into s from public.settings where id = 1;
   v_now := now() at time zone s.timezone;
@@ -190,6 +215,24 @@ begin
     raise exception 'FUERA_DE_HORARIO';
   end if;
 
+  -- Servicios: deben existir y estar activos. El precio lo calcula la base.
+  if exists (select 1 from public.services where active) then
+    if p_services is null or cardinality(p_services) = 0 then
+      raise exception 'SERVICIO_INVALIDO';
+    end if;
+    select string_agg(sv.name, ' + ' order by sv.position, sv.id), sum(sv.price), count(*)
+      into v_names, v_total, v_count
+      from public.services sv
+      where sv.active and sv.name = any (p_services);
+    if v_count is null or v_count <> (select count(distinct x) from unnest(p_services) x) then
+      raise exception 'SERVICIO_INVALIDO';
+    end if;
+    select count(*) into v_all from public.services where active;
+    if v_count = v_all and v_all > 1 and s.promo_price is not null then
+      v_total := s.promo_price;
+    end if;
+  end if;
+
   -- Antispam: máximo 3 turnos activos a futuro por teléfono
   if (select count(*) from public.appointments a
       where a.phone = v_phone and a.status <> 'cancelado'
@@ -198,8 +241,8 @@ begin
   end if;
 
   begin
-    insert into public.appointments (date, time, name, phone)
-    values (p_date, p_time, v_name, v_phone)
+    insert into public.appointments (date, time, name, phone, services, total)
+    values (p_date, p_time, v_name, v_phone, v_names, v_total)
     returning id into v_id;
   exception when unique_violation then
     raise exception 'HORARIO_OCUPADO';
@@ -218,6 +261,7 @@ alter table public.blocked_dates enable row level security;
 alter table public.blocked_slots enable row level security;
 alter table public.appointments  enable row level security;
 alter table public.admins        enable row level security;
+alter table public.services      enable row level security;
 
 -- Lectura pública de la configuración (no contiene datos de clientes)
 drop policy if exists "lectura publica" on public.settings;
@@ -228,6 +272,8 @@ drop policy if exists "lectura publica" on public.blocked_dates;
 create policy "lectura publica" on public.blocked_dates for select using (true);
 drop policy if exists "lectura publica" on public.blocked_slots;
 create policy "lectura publica" on public.blocked_slots for select using (true);
+drop policy if exists "lectura publica" on public.services;
+create policy "lectura publica" on public.services      for select using (true);
 
 -- Escritura solo para administradores
 drop policy if exists "admin escribe" on public.settings;
@@ -238,6 +284,8 @@ drop policy if exists "admin escribe" on public.blocked_dates;
 create policy "admin escribe" on public.blocked_dates for all using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "admin escribe" on public.blocked_slots;
 create policy "admin escribe" on public.blocked_slots for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin escribe" on public.services;
+create policy "admin escribe" on public.services      for all using (public.is_admin()) with check (public.is_admin());
 
 -- Los turnos (con nombre y teléfono) solo los ve y modifica el administrador.
 -- Los clientes crean turnos únicamente a través de create_appointment().
@@ -249,15 +297,16 @@ create policy "admin se ve a si mismo" on public.admins for select using (user_i
 
 -- Permisos sobre las tablas (las reglas de arriba deciden qué filas se ven)
 grant usage on schema public to anon, authenticated;
-grant select on public.settings, public.working_hours, public.blocked_dates, public.blocked_slots to anon, authenticated;
+grant select on public.settings, public.working_hours, public.blocked_dates, public.blocked_slots,
+  public.services to anon, authenticated;
 grant select, insert, update, delete on public.settings, public.working_hours, public.blocked_dates,
-  public.blocked_slots, public.appointments to authenticated;
+  public.blocked_slots, public.appointments, public.services to authenticated;
 grant select on public.admins to authenticated;
 
 -- Permisos de ejecución
-revoke all on function public.create_appointment(date, time, text, text) from public;
+revoke all on function public.create_appointment(date, time, text, text, text[]) from public;
 revoke all on function public.get_taken_slots(date, date) from public;
-grant execute on function public.create_appointment(date, time, text, text) to anon, authenticated;
+grant execute on function public.create_appointment(date, time, text, text, text[]) to anon, authenticated;
 grant execute on function public.get_taken_slots(date, date)               to anon, authenticated;
 grant execute on function public.is_admin()                                to anon, authenticated;
 

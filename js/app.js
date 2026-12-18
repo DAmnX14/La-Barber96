@@ -22,6 +22,7 @@
     phone: "",
     loading: false,
     lastSubmit: null,   // evita crear dos veces la misma solicitud
+    services: [],       // nombres de los servicios elegidos
   };
 
   const ROUTES = { "": "home", "#reservar": 1, "#datos": 2, "#confirmar": 3, "#listo": "done" };
@@ -273,7 +274,70 @@
     })
   );
 
+  /* ---- Servicios ---- */
+  const CHECK = '<span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+  const hasServices = () => Boolean(state.config && state.config.services && state.config.services.length);
+  const hasPromo = () => hasServices() && state.config.promoPrice != null && state.config.services.length > 1;
+  const currentPrice = () => U.priceFor(state.config, state.services);
+
+  function renderServices() {
+    const card = $("#services-card");
+    card.hidden = !hasServices();
+    if (!hasServices()) return;
+    const all = state.config.services;
+    state.services = state.services.filter((n) => all.some((sv) => sv.name === n));
+    const allSelected = state.services.length === all.length;
+    const regularAll = all.reduce((a, sv) => a + Number(sv.price), 0);
+    let html = "";
+    if (hasPromo()) {
+      html += `<button type="button" class="service promo" data-promo aria-pressed="${allSelected}">
+        ${CHECK}<span class="name">Promo completa<span class="promo-tag">Promo</span><small>${U.escapeHtml(all.map((sv) => sv.name).join(" + "))}</small></span>
+        <span class="price">${regularAll > state.config.promoPrice ? `<s>${U.money(regularAll)}</s>` : ""}${U.money(state.config.promoPrice)}</span>
+      </button>`;
+    }
+    html += all.map((sv) => `
+      <button type="button" class="service" data-service="${U.escapeHtml(sv.name)}" aria-pressed="${state.services.includes(sv.name)}">
+        ${CHECK}<span class="name">${U.escapeHtml(sv.name)}</span><span class="price">${U.money(sv.price)}</span>
+      </button>`).join("");
+    $("#services").innerHTML = html;
+
+    const pr = currentPrice();
+    $("#services-total").innerHTML = state.services.length
+      ? `<span>Total${pr.promo ? " · promo" : ""}</span><span>${pr.promo && pr.regular > pr.total ? `<s>${U.money(pr.regular)}</s>` : ""}<b>${U.money(pr.total)}</b></span>`
+      : `<span>Elegí uno o más servicios</span><span></span>`;
+  }
+
+  $("#services").addEventListener("click", (e) => {
+    const b = e.target.closest(".service");
+    if (!b) return;
+    const all = state.config.services.map((sv) => sv.name);
+    if (b.hasAttribute("data-promo")) {
+      state.services = state.services.length === all.length ? [] : all.slice();
+    } else {
+      const n = b.dataset.service;
+      state.services = state.services.includes(n) ? state.services.filter((x) => x !== n) : state.services.concat(n);
+      state.services.sort((a, c) => all.indexOf(a) - all.indexOf(c));
+    }
+    $("#err-services").textContent = "";
+    renderServices();
+  });
+
+  function renderPriceList() {
+    const box = $("#price-list");
+    if (!hasServices()) { box.hidden = true; return; }
+    const all = state.config.services;
+    box.innerHTML = `<h2>Servicios</h2>` +
+      all.map((sv) => `<div class="price-row"><span class="n">${U.escapeHtml(sv.name)}</span><span class="dots"></span><span class="p">${U.money(sv.price)}</span></div>`).join("") +
+      (hasPromo() ? `<div class="price-row promo"><span class="n">Promo: ${all.length === 3 ? "los 3 servicios" : "todos los servicios"}</span><span class="dots"></span><span class="p">${U.money(state.config.promoPrice)}</span></div>` : "");
+    box.hidden = false;
+  }
+
   function submitData() {
+    if (hasServices() && !state.services.length) {
+      $("#err-services").textContent = "Elegí al menos un servicio.";
+      $("#services-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const v = validateData(true);
     if (!v.ok) {
       (($("#in-name").classList.contains("invalid") && $("#in-name")) || $("#in-phone")).focus();
@@ -299,6 +363,10 @@
       `Teléfono: ${state.phone}`,
       `Fecha: ${U.fmtLong(state.date)}`,
       `Horario: ${U.timeLabel(state.date, state.time)}`,
+      ...(hasServices() && state.services.length
+        ? [`Servicio: ${currentPrice().promo ? "Promo completa (" + state.services.join(" + ") + ")" : state.services.join(" + ")}`,
+           `Total: ${U.money(currentPrice().total)}`]
+        : []),
       "",
       "¡Espero la confirmación del turno!",
     ].join("\n");
@@ -309,6 +377,14 @@
     $("#r-phone").textContent = state.phone;
     $("#r-date").textContent = U.fmtLong(state.date);
     $("#r-time").textContent = U.timeLabel(state.date, state.time);
+    const withServices = hasServices() && state.services.length > 0;
+    $("#r-service-row").hidden = !withServices;
+    $("#r-total-row").hidden = !withServices;
+    if (withServices) {
+      const pr = currentPrice();
+      $("#r-service").textContent = (pr.promo ? "Promo completa: " : "") + state.services.join(" + ");
+      $("#r-total").textContent = U.money(pr.total);
+    }
     $("#submit-error").hidden = true;
   }
 
@@ -319,14 +395,14 @@
   $("#btn-whatsapp").addEventListener("click", async () => {
     const btn = $("#btn-whatsapp");
     const label = btn.querySelector("span");
-    const fingerprint = [state.date, state.time, state.name, U.onlyDigits(state.phone)].join("|");
+    const fingerprint = [state.date, state.time, state.name, U.onlyDigits(state.phone), state.services.join("+")].join("|");
     const url = U.waLink(state.config.whatsapp, buildMessage());
 
     if (state.lastSubmit !== fingerprint) {
       btn.disabled = true;
       label.textContent = "Reservando…";
       try {
-        await store.createAppointment({ date: state.date, time: state.time, name: state.name, phone: state.phone });
+        await store.createAppointment({ date: state.date, time: state.time, name: state.name, phone: state.phone, services: state.services });
         state.lastSubmit = fingerprint;
       } catch (err) {
         console.error(err);
@@ -388,7 +464,7 @@
 
     // Protecciones: no se puede saltar pasos
     if ((view === 2 || view === 3) && !(state.date && state.time)) view = 1;
-    if (view === 3 && !state.name) view = 2;
+    if (view === 3 && (!state.name || (hasServices() && !state.services.length))) view = 2;
     if (view === "done" && !state.lastSubmit) view = state.date ? 3 : 1;
     if (HASH_OF[view] && location.hash !== HASH_OF[view] && view !== "home") {
       history.replaceState(null, "", HASH_OF[view]);
@@ -422,7 +498,7 @@
       $("#in-name").value = state.name;
       $("#in-phone").value = state.phone;
       $("#hint-2").innerHTML = `<strong>${U.escapeHtml(U.fmtShort(state.date))} · ${U.escapeHtml(U.timeLabel(state.date, state.time))}</strong>`;
-      if (!state.name) setTimeout(() => $("#in-name").focus(), 250);
+      renderServices();
     } else if (view === 3) {
       renderSummary();
     }
@@ -439,5 +515,5 @@
   route();
 
   // Precarga los datos mientras el cliente está en la pantalla principal.
-  ensureLoaded().catch(() => {});
+  ensureLoaded().then((ok) => ok && renderPriceList()).catch(() => {});
 })();

@@ -70,9 +70,10 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 ## Funciones
 
 **Clientes**
-- Pantalla de inicio con el logo, bienvenida y botón **SACAR TURNO**.
+- Pantalla de inicio con el logo, bienvenida, botón **SACAR TURNO** y lista de precios.
 - Calendario visual: días sin atención, bloqueados o completos aparecen deshabilitados.
 - Horarios agrupados en mañana, tarde y noche; los ocupados aparecen tachados.
+- Servicio: Corte, Barba, Perfilado de cejas o la promo con los tres; muestra el total.
 - Datos: nombre y apellido, teléfono (se recuerdan para la próxima reserva).
 - Resumen tipo ticket y botón **CONFIRMAR TURNO POR WHATSAPP**, que reserva el horario y abre WhatsApp con el mensaje listo.
 
@@ -80,6 +81,7 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Turnos por día y próximos, con filtros por estado (pendiente, confirmado, cancelado).
 - Confirmar, cancelar o reactivar turnos, y avisar al cliente por WhatsApp con un mensaje armado.
 - Listado de clientes con historial, búsqueda, llamada y WhatsApp directos.
+- Servicios, precios y promo editables (pestaña **Precios**).
 - Horarios de atención por día, con varias franjas.
 - Bloqueo de días completos (feriados, vacaciones) y de horarios puntuales.
 - Número de WhatsApp del negocio y generador de QR.

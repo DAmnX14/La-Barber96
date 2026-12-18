@@ -64,7 +64,7 @@
   function clientMessage(a) {
     const when = `${U.fmtLong(a.date)} a las ${U.timeLabel(a.date, a.time)}`;
     const first = a.name.split(" ")[0];
-    if (a.status === "confirmado") return `Hola ${first}, tu turno en LA BARBER para el ${when} está CONFIRMADO. ¡Te esperamos!`;
+    if (a.status === "confirmado") return `Hola ${first}, tu turno en LA BARBER para el ${when} está CONFIRMADO${a.services ? ` (${a.services}${a.total != null ? `, ${U.money(a.total)}` : ""})` : ""}. ¡Te esperamos!`;
     if (a.status === "cancelado") return `Hola ${first}, te escribimos de LA BARBER: lamentablemente no podemos tomar tu turno del ${when}. Si querés, reservá otro horario desde nuestra página.`;
     return `Hola ${first}, te escribimos de LA BARBER por tu turno del ${when}.`;
   }
@@ -149,7 +149,7 @@
     $$(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== tab; });
     history.replaceState(null, "", "#" + tab);
     window.scrollTo(0, 0);
-    ({ turnos: loadAppointments, clientes: loadClients, horarios: renderHours, bloqueos: renderBlocks, ajustes: renderSettings })[tab]();
+    ({ turnos: loadAppointments, clientes: loadClients, precios: renderServicesEditor, horarios: renderHours, bloqueos: renderBlocks, ajustes: renderSettings })[tab]();
   }
   $$(".tab").forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.tab)));
 
@@ -225,6 +225,7 @@
         <div class="appt-time">${a.time}<small>${U.isAfterMidnight(a.time) ? "hs · madrug." : "hs"}</small></div>
         <div>
           <div class="appt-name">${esc(a.name)}<span class="status ${a.status}">${a.status}</span></div>
+          ${a.services ? `<div class="appt-service">${esc(a.services)}${a.total != null ? `<b>${U.money(a.total)}</b>` : ""}</div>` : ""}
           <div class="appt-phone"><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a>${created ? ` · pedido ${esc(created)}` : ""}</div>
           <div class="appt-actions">${actions.join("")}</div>
         </div>
@@ -335,6 +336,89 @@
     }).join("");
   }
   $("#client-search").addEventListener("input", renderClients);
+
+  /* ------------------------------------------------------------ */
+  /* Servicios y precios                                            */
+  /* ------------------------------------------------------------ */
+
+  let svcDraft = [];
+
+  function renderServicesEditor() {
+    svcDraft = (state.config.services || []).map((sv) => ({ ...sv }));
+    const promo = state.config.promoPrice;
+    $("#promo-on").checked = promo != null;
+    $("#promo-price").value = promo != null ? promo : "";
+    drawServices();
+  }
+
+  function drawServices() {
+    $("#services-editor").innerHTML = svcDraft.length
+      ? svcDraft.map((sv, i) => `
+        <div class="svc-row">
+          <input class="input" type="text" maxlength="60" value="${esc(sv.name)}" data-i="${i}" data-f="name" aria-label="Nombre del servicio" placeholder="Servicio">
+          <div class="svc-price"><span>$</span><input class="input" type="number" inputmode="numeric" min="0" step="500" value="${esc(sv.price)}" data-i="${i}" data-f="price" aria-label="Precio"></div>
+          <button class="icon-btn" type="button" data-del="${i}" aria-label="Quitar servicio">✕</button>
+        </div>`).join("")
+      : '<p class="muted small">Sin servicios: los clientes reservan sin elegir servicio.</p>';
+    updatePromoHelp();
+  }
+
+  function updatePromoHelp() {
+    const on = $("#promo-on").checked;
+    $("#promo-field").hidden = !on;
+    const sum = svcDraft.reduce((a, sv) => a + (Number(sv.price) || 0), 0);
+    const promo = Number($("#promo-price").value) || 0;
+    $("#promo-help").textContent = svcDraft.length > 1
+      ? `Todos por separado suman ${U.money(sum)}${promo && promo < sum ? ` · el cliente ahorra ${U.money(sum - promo)}` : ""}.`
+      : "La promo necesita al menos dos servicios.";
+  }
+
+  $("#services-editor").addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.i === undefined) return;
+    svcDraft[Number(t.dataset.i)][t.dataset.f] = t.dataset.f === "price" ? t.value : t.value;
+    updatePromoHelp();
+  });
+  $("#services-editor").addEventListener("click", (e) => {
+    const d = e.target.closest("[data-del]");
+    if (!d) return;
+    svcDraft.splice(Number(d.dataset.del), 1);
+    drawServices();
+  });
+  $("#add-service").addEventListener("click", () => {
+    svcDraft.push({ name: "", price: "" });
+    drawServices();
+    const inputs = $$("#services-editor input[data-f=name]");
+    inputs[inputs.length - 1].focus();
+  });
+  $("#promo-on").addEventListener("change", updatePromoHelp);
+  $("#promo-price").addEventListener("input", updatePromoHelp);
+
+  $("#save-services").addEventListener("click", async () => {
+    const list = svcDraft
+      .map((sv) => ({ name: String(sv.name || "").trim().replace(/\s+/g, " "), price: Math.round(Number(sv.price)) }))
+      .filter((sv) => sv.name || sv.price);
+    if (list.some((sv) => sv.name.length < 2)) return toast("Cada servicio necesita un nombre.", true);
+    if (list.some((sv) => !Number.isFinite(sv.price) || sv.price < 0)) return toast("Revisá los precios: tienen que ser números.", true);
+    if (new Set(list.map((sv) => sv.name.toLowerCase())).size !== list.length) return toast("Hay dos servicios con el mismo nombre.", true);
+    let promo = null;
+    if ($("#promo-on").checked) {
+      promo = Math.round(Number($("#promo-price").value));
+      if (!Number.isFinite(promo) || promo <= 0) return toast("Poné el precio de la promo o desactivala.", true);
+    }
+    const btn = $("#save-services");
+    btn.disabled = true;
+    try {
+      await store.saveServices(list, promo);
+      state.config = await store.getConfig();
+      renderServicesEditor();
+      toast("Precios guardados.");
+    } catch (err) {
+      fail(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   /* ------------------------------------------------------------ */
   /* Horarios de atención                                           */
