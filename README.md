@@ -94,6 +94,17 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Horarios después de medianoche: la jornada va de 06:00 a 06:00. Un turno a las 00:30 elegido para el sábado es la madrugada del domingo, y así se lo indica al cliente y en el mensaje de WhatsApp.
 - Máximo 3 turnos activos a futuro por teléfono (evita reservas falsas en masa).
 
+## Que la base de datos no se pause
+
+En el plan gratis, Supabase pausa el proyecto después de una semana sin uso.
+Para evitarlo, `netlify/functions/keep-alive.mjs` es una función programada de
+Netlify que hace una consulta liviana a la base **todos los días a las 09:00**
+(hora de Argentina). Se activa sola al publicar en Netlify; no hay que configurar nada.
+
+Para comprobar que corre: en Netlify, **Logs → Functions → keep-alive**
+(ahí aparece `keep-alive: 200` cada día). Si alguna vez el proyecto igual
+apareciera pausado, se reactiva desde supabase.com con **Restore**, sin perder datos.
+
 ## Estructura
 
 ```
@@ -106,6 +117,8 @@ js/data.js            Acceso a datos (Supabase o modo demo) y utilidades
 js/app.js             Lógica de reservas
 js/admin.js           Lógica del panel
 supabase/schema.sql   Tablas, reglas y funciones de la base de datos
+netlify/functions/    Tarea diaria que mantiene activa la base (ver abajo)
+netlify.toml          Configuración de Netlify
 assets/               Logo original e íconos
 vendor/               supabase-js 2.x y qrcode-generator (MIT), incluidos localmente
 ```

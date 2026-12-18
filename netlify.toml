@@ -1,0 +1,5 @@
+# Configuración de Netlify.
+# La página es estática (sin compilación); solo se agrega la función
+# programada que mantiene activa la base de datos de Supabase.
+[functions]
+  directory = "netlify/functions"
