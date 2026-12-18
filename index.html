@@ -91,6 +91,15 @@
           <div id="slots"><div class="empty"><strong>Elegí una fecha</strong>para ver los horarios disponibles.</div></div>
         </div>
 
+        <div class="notice" id="punctuality">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+          <div>
+            <strong>Importante: puntualidad</strong>
+            <p>Si es posible, acercate a la barbería <b data-arrive>10 a 15 minutos</b> antes de tu turno.</p>
+            <p>Hay una tolerancia de <b data-tolerance>10 minutos</b> después del horario; pasado ese tiempo, el turno se cancela.</p>
+          </div>
+        </div>
+
         <div class="action-bar">
           <p class="hint" id="hint-1">Seleccioná fecha y horario</p>
           <button class="btn btn-primary btn-block btn-lg" id="to-step-2" type="button" disabled>Continuar</button>
@@ -148,6 +157,22 @@
             <div class="row" id="r-total-row"><dt>Total</dt><dd><span id="r-total"></span></dd></div>
           </dl>
         </div>
+        <div class="deposit" id="deposit" hidden>
+          <p class="deposit-title">Seña para confirmar el turno</p>
+          <p class="deposit-text">Para confirmar tu turno, transferí una seña y mandá el comprobante por WhatsApp.</p>
+          <div class="deposit-alias">
+            <div>
+              <span class="deposit-label">Alias</span>
+              <strong id="dep-alias"></strong>
+            </div>
+            <button class="btn btn-ghost btn-copy" id="dep-copy" type="button">Copiar alias</button>
+          </div>
+          <dl class="deposit-data">
+            <div><dt>Titular</dt><dd id="dep-holder"></dd></div>
+            <div><dt>Cuenta</dt><dd id="dep-bank"></dd></div>
+          </dl>
+        </div>
+        <p class="note note-punct">Llegá <span data-arrive>10 a 15 minutos</span> antes. Tolerancia: <span data-tolerance>10 minutos</span>; después, el turno se cancela.</p>
         <p class="note">Al tocar el botón se abrirá WhatsApp con tu solicitud lista. Solo tenés que presionar <strong>enviar</strong>.</p>
         <div class="action-bar">
           <button class="btn btn-primary btn-block btn-lg btn-wa" id="btn-whatsapp" type="button">
@@ -164,6 +189,7 @@
           <p class="eyebrow">Solicitud registrada</p>
           <h2 class="title">¡Gracias, <span id="d-name"></span>!</h2>
           <p>Tu solicitud para el <strong id="d-when" style="color:var(--cream)"></strong> quedó reservada.<br>Enviá el mensaje de WhatsApp para que te confirmemos el turno.</p>
+          <p class="done-deposit" id="d-deposit" hidden>No te olvides de transferir la seña al alias <strong id="d-alias"></strong> y mandar el comprobante por WhatsApp.</p>
           <div class="stack">
             <a class="btn btn-primary btn-block btn-lg" id="d-wa" href="#" rel="noopener">Abrir WhatsApp</a>
             <a class="btn btn-ghost btn-block" href="#" id="d-home">Volver al inicio</a>

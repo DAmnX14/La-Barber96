@@ -30,6 +30,33 @@
 
   if (store.demo) $("#demo-banner").hidden = false;
 
+  /* Seña y aviso de puntualidad (se configuran en js/config.js) */
+  const CFG = window.LA_BARBER_CONFIG || {};
+  const SENA = CFG.SENA && String(CFG.SENA.ALIAS || "").trim() ? CFG.SENA : null;
+  const ARRIVE = CFG.LLEGADA_ANTES || "10 a 15 minutos";
+  const TOLERANCE = (CFG.TOLERANCIA_MIN || 10) + " minutos";
+  document.querySelectorAll("[data-arrive]").forEach((el) => { el.textContent = ARRIVE; });
+  document.querySelectorAll("[data-tolerance]").forEach((el) => { el.textContent = TOLERANCE; });
+  if (SENA) {
+    $("#deposit").hidden = false;
+    $("#dep-alias").textContent = SENA.ALIAS;
+    $("#dep-holder").textContent = SENA.TITULAR || "";
+    $("#dep-bank").textContent = SENA.ENTIDAD || "";
+    $("#d-alias").textContent = SENA.ALIAS;
+    $("#d-deposit").hidden = false;
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* respaldo abajo */ }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
   /* ------------------------------------------------------------ */
   /* Utilidades de interfaz                                         */
   /* ------------------------------------------------------------ */
@@ -367,6 +394,7 @@
         ? [`Servicio: ${currentPrice().promo ? "Promo completa (" + state.services.join(" + ") + ")" : state.services.join(" + ")}`,
            `Total: ${U.money(currentPrice().total)}`]
         : []),
+      ...(SENA ? ["", `Seña: transfiero al alias ${SENA.ALIAS} y te mando el comprobante.`] : []),
       "",
       "¡Espero la confirmación del turno!",
     ].join("\n");
@@ -387,6 +415,17 @@
     }
     $("#submit-error").hidden = true;
   }
+
+  $("#dep-copy").addEventListener("click", async () => {
+    if (!SENA) return;
+    const ok = await copyText(SENA.ALIAS);
+    toast(ok ? `Alias copiado: ${SENA.ALIAS}` : `Alias: ${SENA.ALIAS}`, !ok);
+    if (ok) {
+      const b = $("#dep-copy");
+      b.textContent = "¡Copiado!";
+      setTimeout(() => { b.textContent = "Copiar alias"; }, 2000);
+    }
+  });
 
   document.querySelectorAll("[data-goto]").forEach((b) =>
     b.addEventListener("click", () => go(Number(b.dataset.goto)))

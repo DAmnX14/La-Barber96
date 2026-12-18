@@ -73,9 +73,12 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Pantalla de inicio con el logo, bienvenida, botón **SACAR TURNO** y lista de precios.
 - Calendario visual: días sin atención, bloqueados o completos aparecen deshabilitados.
 - Horarios agrupados en mañana, tarde y noche; los ocupados aparecen tachados.
+- Aviso de puntualidad: llegar 10 a 15 minutos antes; tolerancia de 10 minutos, después el turno se cancela.
 - Servicio: Corte, Barba, Perfilado de cejas o la promo con los tres; muestra el total.
 - Datos: nombre y apellido, teléfono (se recuerdan para la próxima reserva).
 - Resumen tipo ticket y botón **CONFIRMAR TURNO POR WHATSAPP**, que reserva el horario y abre WhatsApp con el mensaje listo.
+- Datos para transferir la **seña** (alias con botón *Copiar*, titular y cuenta), incluidos también en el mensaje de WhatsApp.
+  Se cambian en `js/config.js` (`SENA`, `LLEGADA_ANTES`, `TOLERANCIA_MIN`); con el alias vacío no se pide seña.
 
 **Dueño (panel privado)**
 - Turnos por día y próximos, con filtros por estado (pendiente, confirmado, cancelado).

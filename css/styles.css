@@ -686,6 +686,52 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   text-align: center;
 }
 
+/* Aviso de puntualidad */
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid rgba(210, 168, 91, 0.55);
+  background: rgba(210, 168, 91, 0.09);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  color: var(--white);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.notice svg { flex: none; width: 26px; height: 26px; color: var(--warn); margin-top: 1px; }
+.notice strong { display: block; font-family: var(--cond); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); margin-bottom: 4px; font-size: 0.92rem; }
+.notice p { margin: 0 0 4px; }
+.notice p:last-child { margin-bottom: 0; }
+.notice b { color: var(--cream); }
+
+/* Seña */
+.deposit {
+  margin-top: 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--black-2);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.deposit-title { margin: 0 0 4px; font-family: var(--cond); font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream); }
+.deposit-text { margin: 0 0 12px; color: var(--white); font-size: 0.92rem; line-height: 1.45; }
+.deposit-alias {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--cream-soft); border: 1px dashed var(--line-strong); border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.deposit-label { display: block; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gray); }
+.deposit-alias strong { font-family: var(--cond); font-weight: 500; font-size: 1.35rem; letter-spacing: 0.04em; color: var(--cream); word-break: break-all; }
+.btn-copy { flex: none; min-height: 40px; padding: 0 14px; font-size: 0.8rem; }
+.deposit-data { margin: 12px 0 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.deposit-data div { display: flex; justify-content: space-between; gap: 12px; }
+.deposit-data dt { color: var(--gray); }
+.deposit-data dd { margin: 0; font-weight: 700; text-align: right; }
+.note-punct { color: var(--warn); margin-top: 14px; }
+.done-deposit { margin-top: 10px; color: var(--warn); }
+.done-deposit strong { color: var(--cream); }
+
 .alert {
   border: 1px solid var(--danger);
   background: rgba(192, 112, 92, 0.12);
