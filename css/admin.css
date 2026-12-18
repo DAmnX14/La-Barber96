@@ -294,3 +294,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 .svc-price .input { padding-left: 22px; }
 .appt-service { color: var(--cream); font-size: 0.92rem; margin-top: 2px; }
 .appt-service b { font-family: var(--cond); letter-spacing: 0.04em; font-weight: 500; margin-left: 6px; }
+
+.export-card { margin-top: 26px; }
+.export-opt { display: flex; align-items: center; min-height: 52px; margin-bottom: 18px; }
+@media (min-width: 600px) { .export-opt { align-self: end; margin-bottom: 0; } }

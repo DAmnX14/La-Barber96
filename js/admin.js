@@ -269,6 +269,79 @@
     if (!$("#view-panel").hidden && state.tab === "turnos" && document.visibilityState === "visible") loadAppointments();
   }, 60000);
 
+  /* ---- Exportar a Excel ---- */
+
+  const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const STATUS_LABEL = { pendiente: "Pendiente", confirmado: "Confirmado", cancelado: "Cancelado" };
+
+  function exportRange(kind) {
+    refreshToday();
+    const [y, m] = state.today.split("-").map(Number);
+    const first = (yy, mm) => `${yy}-${U.pad(mm)}-01`;
+    const last = (yy, mm) => `${yy}-${U.pad(mm)}-${U.pad(new Date(yy, mm, 0).getDate())}`;
+    if (kind === "proximos") return { from: state.today, to: null, label: "proximos" };
+    if (kind === "mes") return { from: first(y, m), to: last(y, m), label: `${y}-${U.pad(m)}` };
+    if (kind === "mes-anterior") {
+      const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+      return { from: first(py, pm), to: last(py, pm), label: `${py}-${U.pad(pm)}` };
+    }
+    return { from: null, to: null, label: "todos" };
+  }
+
+  $("#export-xlsx").addEventListener("click", async () => {
+    const btn = $("#export-xlsx");
+    btn.disabled = true;
+    try {
+      const range = exportRange($("#export-range").value);
+      const withCanceled = $("#export-canceled").checked;
+      const list = (await store.listAppointments(range.from, range.to))
+        .filter((a) => withCanceled || a.status !== "cancelado");
+      if (!list.length) {
+        toast("No hay turnos para descargar con ese filtro.", true);
+        return;
+      }
+      const columns = [
+        { title: "Fecha", width: 12, type: "date" },
+        { title: "Día", width: 11 },
+        { title: "Horario", width: 18 },
+        { title: "Cliente", width: 26 },
+        { title: "Teléfono", width: 16 },
+        { title: "Servicio", width: 36 },
+        { title: "Precio", width: 11, type: "money" },
+        { title: "Estado", width: 12 },
+        { title: "Pedido el", width: 17 },
+      ];
+      const rows = list.map((a) => [
+        a.date,
+        DAY_NAMES[U.parseDate(a.date).getDay()],
+        U.isAfterMidnight(a.time) ? `${a.time} (madrugada)` : a.time,
+        a.name,
+        a.phone,
+        a.services || "",
+        a.total ?? "",
+        STATUS_LABEL[a.status] || a.status,
+        a.created_at ? new Date(a.created_at).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "",
+      ]);
+      const active = list.filter((a) => a.status !== "cancelado");
+      const sum = active.reduce((acc, a) => acc + (Number(a.total) || 0), 0);
+      const footer = ["", "", "", `${active.length} turno${active.length === 1 ? "" : "s"} activo${active.length === 1 ? "" : "s"}`, "", "Total (sin cancelados)", sum, "", ""];
+      const blob = window.LaBarberXlsx.build({ sheetName: "Turnos", columns, rows, footer });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `la-barber-turnos-${range.label}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      toast(`Excel descargado: ${list.length} turno${list.length === 1 ? "" : "s"}.`);
+    } catch (err) {
+      fail(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   /* ------------------------------------------------------------ */
   /* Clientes                                                       */
   /* ------------------------------------------------------------ */

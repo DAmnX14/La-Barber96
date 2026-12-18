@@ -81,6 +81,7 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Turnos por día y próximos, con filtros por estado (pendiente, confirmado, cancelado).
 - Confirmar, cancelar o reactivar turnos, y avisar al cliente por WhatsApp con un mensaje armado.
 - Listado de clientes con historial, búsqueda, llamada y WhatsApp directos.
+- Descarga de los turnos en Excel (próximos, este mes, mes anterior o todos), con servicio, precio, estado y total.
 - Servicios, precios y promo editables (pestaña **Precios**).
 - Horarios de atención por día, con varias franjas.
 - Bloqueo de días completos (feriados, vacaciones) y de horarios puntuales.
