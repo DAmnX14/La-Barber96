@@ -46,6 +46,16 @@
     $("#d-deposit").hidden = false;
   }
 
+  const SENA_PCT = SENA ? Number(SENA.PORCENTAJE) || 0 : 0;
+  if (SENA_PCT) $("#dep-amount-label").textContent = `Seña (${SENA_PCT}% del total)`;
+
+  // Monto de la seña según los servicios elegidos (0 si no corresponde).
+  function depositAmount() {
+    if (!SENA_PCT || !hasServices() || !state.services.length) return 0;
+    const total = Number(currentPrice().total) || 0;
+    return Math.ceil((total * SENA_PCT) / 100 / 100) * 100;
+  }
+
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* respaldo abajo */ }
     const ta = document.createElement("textarea");
@@ -394,7 +404,11 @@
         ? [`Servicio: ${currentPrice().promo ? "Promo completa (" + state.services.join(" + ") + ")" : state.services.join(" + ")}`,
            `Total: ${U.money(currentPrice().total)}`]
         : []),
-      ...(SENA ? ["", `Seña: transfiero al alias ${SENA.ALIAS} y te mando el comprobante.`] : []),
+      ...(SENA
+        ? ["", depositAmount()
+            ? `Seña (${SENA_PCT}%): ${U.money(depositAmount())}. La transfiero al alias ${SENA.ALIAS} y te mando el comprobante.`
+            : `Seña: transfiero al alias ${SENA.ALIAS} y te mando el comprobante.`]
+        : []),
       "",
       "¡Espero la confirmación del turno!",
     ].join("\n");
@@ -414,6 +428,18 @@
       $("#r-total").textContent = U.money(pr.total);
     }
     $("#submit-error").hidden = true;
+    renderDeposit();
+  }
+
+  function renderDeposit() {
+    if (!SENA) return;
+    const amount = depositAmount();
+    $("#dep-amount-row").hidden = !amount;
+    $("#dep-amount").textContent = amount ? U.money(amount) : "";
+    $("#dep-text").textContent = amount
+      ? `Para confirmar tu turno, transferí ${U.money(amount)} y mandá el comprobante por WhatsApp.`
+      : "Para confirmar tu turno, transferí una seña y mandá el comprobante por WhatsApp.";
+    $("#d-amount").textContent = amount ? ` de ${U.money(amount)}` : "";
   }
 
   $("#dep-copy").addEventListener("click", async () => {

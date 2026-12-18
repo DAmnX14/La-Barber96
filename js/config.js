@@ -18,6 +18,7 @@ window.LA_BARBER_CONFIG = {
     ALIAS: "Labarber.96",
     TITULAR: "Leandro Agustín Cuello",
     ENTIDAD: "Mercado Pago",
+    PORCENTAJE: 40, // % del total de los servicios elegidos (redondeado a $100)
   },
 
   // Aviso de puntualidad que aparece junto a los horarios.

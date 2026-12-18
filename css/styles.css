@@ -715,6 +715,13 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   padding: 16px;
 }
 .deposit-title { margin: 0 0 4px; font-family: var(--cond); font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream); }
+.deposit-amount {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 6px 0 8px; padding: 10px 12px; border-radius: var(--radius);
+  background: var(--cream); color: var(--black);
+}
+.deposit-amount span { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
+.deposit-amount strong { font-family: var(--cond); font-weight: 600; font-size: 1.6rem; }
 .deposit-text { margin: 0 0 12px; color: var(--white); font-size: 0.92rem; line-height: 1.45; }
 .deposit-alias {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

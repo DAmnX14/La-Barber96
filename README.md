@@ -77,8 +77,8 @@ Entrar a `admin.html` con el email y la contraseña del dueño, y:
 - Servicio: Corte, Barba, Perfilado de cejas o la promo con los tres; muestra el total.
 - Datos: nombre y apellido, teléfono (se recuerdan para la próxima reserva).
 - Resumen tipo ticket y botón **CONFIRMAR TURNO POR WHATSAPP**, que reserva el horario y abre WhatsApp con el mensaje listo.
-- Datos para transferir la **seña** (alias con botón *Copiar*, titular y cuenta), incluidos también en el mensaje de WhatsApp.
-  Se cambian en `js/config.js` (`SENA`, `LLEGADA_ANTES`, `TOLERANCIA_MIN`); con el alias vacío no se pide seña.
+- **Seña del 40 %** del total elegido (redondeada a $100), con los datos para transferir (alias con botón *Copiar*, titular y cuenta), incluidos también en el mensaje de WhatsApp.
+  Se cambian en `js/config.js` (`SENA` con `PORCENTAJE`, `LLEGADA_ANTES`, `TOLERANCIA_MIN`); con el alias vacío no se pide seña.
 
 **Dueño (panel privado)**
 - Turnos por día y próximos, con filtros por estado (pendiente, confirmado, cancelado).

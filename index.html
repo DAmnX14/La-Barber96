@@ -159,7 +159,11 @@
         </div>
         <div class="deposit" id="deposit" hidden>
           <p class="deposit-title">Seña para confirmar el turno</p>
-          <p class="deposit-text">Para confirmar tu turno, transferí una seña y mandá el comprobante por WhatsApp.</p>
+          <div class="deposit-amount" id="dep-amount-row" hidden>
+            <span id="dep-amount-label">Seña (40%)</span>
+            <strong id="dep-amount"></strong>
+          </div>
+          <p class="deposit-text" id="dep-text">Para confirmar tu turno, transferí una seña y mandá el comprobante por WhatsApp.</p>
           <div class="deposit-alias">
             <div>
               <span class="deposit-label">Alias</span>
@@ -189,7 +193,7 @@
           <p class="eyebrow">Solicitud registrada</p>
           <h2 class="title">¡Gracias, <span id="d-name"></span>!</h2>
           <p>Tu solicitud para el <strong id="d-when" style="color:var(--cream)"></strong> quedó reservada.<br>Enviá el mensaje de WhatsApp para que te confirmemos el turno.</p>
-          <p class="done-deposit" id="d-deposit" hidden>No te olvides de transferir la seña al alias <strong id="d-alias"></strong> y mandar el comprobante por WhatsApp.</p>
+          <p class="done-deposit" id="d-deposit" hidden>No te olvides de transferir la seña<span id="d-amount"></span> al alias <strong id="d-alias"></strong> y mandar el comprobante por WhatsApp.</p>
           <div class="stack">
             <a class="btn btn-primary btn-block btn-lg" id="d-wa" href="#" rel="noopener">Abrir WhatsApp</a>
             <a class="btn btn-ghost btn-block" href="#" id="d-home">Volver al inicio</a>
