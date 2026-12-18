@@ -247,6 +247,13 @@ create policy "admin gestiona turnos" on public.appointments for all using (publ
 drop policy if exists "admin se ve a si mismo" on public.admins;
 create policy "admin se ve a si mismo" on public.admins for select using (user_id = auth.uid());
 
+-- Permisos sobre las tablas (las reglas de arriba deciden qué filas se ven)
+grant usage on schema public to anon, authenticated;
+grant select on public.settings, public.working_hours, public.blocked_dates, public.blocked_slots to anon, authenticated;
+grant select, insert, update, delete on public.settings, public.working_hours, public.blocked_dates,
+  public.blocked_slots, public.appointments to authenticated;
+grant select on public.admins to authenticated;
+
 -- Permisos de ejecución
 revoke all on function public.create_appointment(date, time, text, text) from public;
 revoke all on function public.get_taken_slots(date, date) from public;
